@@ -20,39 +20,35 @@ import io.micronaut.context.annotation.Property
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 /**
  * Test that [info.novatec.micronaut.operaton.bpm.feature.DefaultPropertySourceLoader] handles the custom properties correctly.
  *
+ * Each variant needs its own application context, so they are top-level classes: Micronaut does not allow @MicronautTest on @Nested classes.
+ *
  * @author Tobias Schäfer
  */
-class DefaultPropertySourceLoaderTest {
+@MicronautTest
+internal class DefaultPropertyValue {
+    @Inject
+    lateinit var applicationContext: ApplicationContext
 
-    @MicronautTest
-    @Nested
-    internal inner class DefaultPropertyValue {
-        @Inject
-        lateinit var applicationContext: ApplicationContext
-
-        @Test
-        fun `default value`() {
-            assertEquals(50, applicationContext.environment.getProperty("datasources.default.maximum-pool-size", Int::class.java).get())
-        }
+    @Test
+    fun `default value`() {
+        assertEquals(50, applicationContext.environment.getProperty("datasources.default.maximum-pool-size", Int::class.java).get())
     }
+}
 
-    @MicronautTest
-    @Nested
-    @Property(name = "datasources.default.maximumPoolSize", value = "42")
-    internal inner class OverwrittenPropertyValue {
+@MicronautTest
+@Property(name = "datasources.default.maximumPoolSize", value = "42")
+internal class OverwrittenPropertyValue {
 
-        @Inject
-        lateinit var applicationContext: ApplicationContext
+    @Inject
+    lateinit var applicationContext: ApplicationContext
 
-        @Test
-        fun `property can be overwritten`() {
-            assertEquals(42, applicationContext.environment.getProperty("datasources.default.maximum-pool-size", Int::class.java).get())
-        }
+    @Test
+    fun `property can be overwritten`() {
+        assertEquals(42, applicationContext.environment.getProperty("datasources.default.maximum-pool-size", Int::class.java).get())
     }
 }

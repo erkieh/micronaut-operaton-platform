@@ -27,89 +27,85 @@ import org.assertj.core.api.Assertions.assertThat
 import org.operaton.bpm.engine.RepositoryService
 import org.operaton.bpm.engine.RuntimeService
 import org.operaton.bpm.model.bpmn.Bpmn
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
-class EventingPublisherPluginTest {
+// Each configuration needs its own application context, so the test classes are top-level:
+// Micronaut does not allow @MicronautTest on @Nested classes.
+@MicronautTest
+class EventingTestPluginNotLoaded {
 
-    @MicronautTest
-    @Nested
-    inner class EventingTestPluginNotLoaded {
+    @Inject
+    lateinit var processEngineConfiguration: MnProcessEngineConfiguration
 
-        @Inject
-        lateinit var processEngineConfiguration: MnProcessEngineConfiguration
+    @Inject
+    lateinit var eventListener: EventListener
 
-        @Inject
-        lateinit var eventListener: EventListener
-
-        @Test
-        fun `check that plugin is not loaded by default`() {
-            val plugins = processEngineConfiguration.processEnginePlugins
-            assertThat(plugins.size).isEqualTo(0)
-        }
-
-        @Test
-        fun `check no events are published`() {
-            assertThat(eventListener.count).isEqualTo(0)
-        }
+    @Test
+    fun `check that plugin is not loaded by default`() {
+        val plugins = processEngineConfiguration.processEnginePlugins
+        assertThat(plugins.size).isEqualTo(0)
     }
 
-    @MicronautTest
-    @Property(name = "operaton.eventing.execution", value = "true")
-    @Property(name = "operaton.eventing.task", value = "true")
-    @Property(name = "operaton.eventing.history", value = "true")
-    @Nested
-    inner class EventingTestPluginLoaded {
+    @Test
+    fun `check no events are published`() {
+        assertThat(eventListener.count).isEqualTo(0)
+    }
+}
 
-        @Inject
-        lateinit var processEngineConfiguration: MnProcessEngineConfiguration
+@MicronautTest
+@Property(name = "operaton.eventing.execution", value = "true")
+@Property(name = "operaton.eventing.task", value = "true")
+@Property(name = "operaton.eventing.history", value = "true")
+class EventingTestPluginLoaded {
 
-        @Inject
-        lateinit var repositoryService: RepositoryService
+    @Inject
+    lateinit var processEngineConfiguration: MnProcessEngineConfiguration
 
-        @Inject
-        lateinit var runtimeService: RuntimeService
+    @Inject
+    lateinit var repositoryService: RepositoryService
 
-        @Inject
-        lateinit var eventListener: EventListener
+    @Inject
+    lateinit var runtimeService: RuntimeService
 
-        @Test
-        fun `check that plugin is loaded`() {
-            val plugins = processEngineConfiguration.processEnginePlugins
-            assertThat(plugins.size).isEqualTo(1)
-            assertThat(plugins[0]).isInstanceOf(EventingPublisherPlugin::class.java)
-        }
+    @Inject
+    lateinit var eventListener: EventListener
 
-        @Test
-        fun `check all listeners are added`() {
-            // the first listener is the DefaultFailedJobParseListener, which is automatically added by ProcessEngineConfigurationImpl
-            assertThat(processEngineConfiguration.customPostBPMNParseListeners.size).isEqualTo(2)
-            assertThat(processEngineConfiguration.customHistoryEventHandlers.size).isEqualTo(1)
-        }
-
-        @Test
-        fun `check events are published`() {
-            val processId = "testProcess"
-            ProcessUtil.deploy(repositoryService, Bpmn.createProcess(processId)
-                    .executable()
-                    .startEvent()
-                    .userTask()
-                    .endEvent())
-            runtimeService.startProcessInstanceByKey(processId)
-
-            assertThat(eventListener.count).isGreaterThan(0)
-        }
-
+    @Test
+    fun `check that plugin is loaded`() {
+        val plugins = processEngineConfiguration.processEnginePlugins
+        assertThat(plugins.size).isEqualTo(1)
+        assertThat(plugins[0]).isInstanceOf(EventingPublisherPlugin::class.java)
     }
 
-    @Singleton
-    open class EventListener : ApplicationEventListener<ExecutionEvent> {
-
-        var count = 0
-
-        override fun onApplicationEvent(event: ExecutionEvent) {
-            count++
-        }
-
+    @Test
+    fun `check all listeners are added`() {
+        // the first listener is the DefaultFailedJobParseListener, which is automatically added by ProcessEngineConfigurationImpl
+        assertThat(processEngineConfiguration.customPostBPMNParseListeners.size).isEqualTo(2)
+        assertThat(processEngineConfiguration.customHistoryEventHandlers.size).isEqualTo(1)
     }
+
+    @Test
+    fun `check events are published`() {
+        val processId = "testProcess"
+        ProcessUtil.deploy(repositoryService, Bpmn.createProcess(processId)
+                .executable()
+                .startEvent()
+                .userTask()
+                .endEvent())
+        runtimeService.startProcessInstanceByKey(processId)
+
+        assertThat(eventListener.count).isGreaterThan(0)
+    }
+
+}
+
+@Singleton
+open class EventListener : ApplicationEventListener<ExecutionEvent> {
+
+    var count = 0
+
+    override fun onApplicationEvent(event: ExecutionEvent) {
+        count++
+    }
+
 }

@@ -23,62 +23,59 @@ import jakarta.inject.Inject
 import org.operaton.bpm.engine.ProcessEngine
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import java.util.*
 
 /**
  * Tests for [FilterAllTaskCreator].
  *
+ * Each configuration needs its own application context, so the variants are top-level classes:
+ * Micronaut does not allow @MicronautTest on @Nested classes.
+ *
  * @author Martin Sawilla
  */
-class FilterAllTaskCreatorTest {
+@MicronautTest(rebuildContext = true)
+class NoFilter {
 
-    @MicronautTest(rebuildContext = true)
-    @Nested
-    inner class NoFilter {
+    @Inject
+    lateinit var processEngine: ProcessEngine
 
-        @Inject
-        lateinit var processEngine: ProcessEngine
+    @Inject
+    lateinit var filterAllTaskCreator: Optional<FilterAllTaskCreator>
 
-        @Inject
-        lateinit var filterAllTaskCreator: Optional<FilterAllTaskCreator>
-
-        @BeforeEach
-        fun cleanupDatabase() {
-            // Clean up filters from previous tests
-            processEngine.filterService.createFilterQuery().list().forEach {
-                processEngine.filterService.deleteFilter(it.id)
-            }
-        }
-
-        @Test
-        fun `filter is not created` () {
-            assertFalse(filterAllTaskCreator.isPresent)
-            assertEquals(0, processEngine.filterService.createFilterQuery().list().size)
+    @BeforeEach
+    fun cleanupDatabase() {
+        // Clean up filters from previous tests
+        processEngine.filterService.createFilterQuery().list().forEach {
+            processEngine.filterService.deleteFilter(it.id)
         }
     }
 
-    @MicronautTest(rebuildContext = true)
-    @Property(name = "operaton.filter.create", value = "Custom Filter")
-    @Nested
-    inner class Filter {
+    @Test
+    fun `filter is not created` () {
+        assertFalse(filterAllTaskCreator.isPresent)
+        assertEquals(0, processEngine.filterService.createFilterQuery().list().size)
+    }
+}
 
-        @Inject
-        lateinit var processEngine: ProcessEngine
+@MicronautTest(rebuildContext = true)
+@Property(name = "operaton.filter.create", value = "Custom Filter")
+class Filter {
 
-        @Inject
-        lateinit var filterAllTaskCreator: Optional<FilterAllTaskCreator>
+    @Inject
+    lateinit var processEngine: ProcessEngine
 
-        @Inject
-        lateinit var configuration: Configuration
+    @Inject
+    lateinit var filterAllTaskCreator: Optional<FilterAllTaskCreator>
 
-        @Test
-        fun `filter is created` () {
-            assertTrue(filterAllTaskCreator.isPresent)
-            assertEquals("Custom Filter", configuration.filter.create.get())
-            assertEquals("Custom Filter", processEngine.filterService.createFilterQuery().filterName("Custom Filter").singleResult().name)
-            assertEquals(1, processEngine.filterService.createFilterQuery().list().size)
-        }
+    @Inject
+    lateinit var configuration: Configuration
+
+    @Test
+    fun `filter is created` () {
+        assertTrue(filterAllTaskCreator.isPresent)
+        assertEquals("Custom Filter", configuration.filter.create.get())
+        assertEquals("Custom Filter", processEngine.filterService.createFilterQuery().filterName("Custom Filter").singleResult()?.name)
+        assertEquals(1, processEngine.filterService.createFilterQuery().list().size)
     }
 }
