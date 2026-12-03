@@ -15,7 +15,7 @@ micronaut {
 
 dependencies {
     testImplementation(project(":micronaut-operaton-bpm-feature"))
-    testImplementation(project(":micronaut-operaton-bpm-feature").sourceSets.test.output)
+    testImplementation(rootProject.project(":micronaut-operaton-bpm-feature").sourceSets.test.output)
     testRuntimeOnly("com.h2database:h2")
 
     kaptTest(platform("io.micronaut.platform:micronaut-platform:$micronautVersion"))

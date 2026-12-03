@@ -25,62 +25,58 @@ import org.operaton.bpm.engine.RepositoryService
 import org.operaton.bpm.engine.repository.Deployment
 import org.operaton.bpm.engine.repository.ProcessDefinition
 import org.operaton.bpm.engine.repository.Resource
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import java.util.stream.Collectors
 
-class ProcessEngineFactoryDeploymentTest {
+// Each configuration needs its own application context, so the test classes are top-level:
+// Micronaut does not allow @MicronautTest on @Nested classes.
+@MicronautTest
+class SimpleDeployment {
 
-    @MicronautTest
-    @Nested
-    inner class SimpleDeployment {
+    @Inject
+    lateinit var repositoryService: RepositoryService
 
-        @Inject
-        lateinit var repositoryService: RepositoryService
+    @Inject
+    lateinit var managementService: ManagementService
 
-        @Inject
-        lateinit var managementService: ManagementService
-
-        @Test
-        fun `deployment name is set`() {
-            assertThat(repositoryService.createDeploymentQuery().list())
-                .extracting<String>(Deployment::getName)
-                .contains(DeployModelsExecutor.MICRONAUT_AUTO_DEPLOYMENT_NAME)
-        }
-
-        @Test
-        fun `operaton forms get deployed`() {
-            assertThat(managementService.registeredDeployments.stream()
-                .map { deploymentId -> repositoryService.getDeploymentResources(deploymentId) }
-                .flatMap { obj -> obj.stream() }
-                .map(Resource::getName)
-                .collect(Collectors.toList())).contains("sample.form")
-        }
-
-        @Test
-        fun `DMN tables get deployed`() {
-            assertThat(managementService.registeredDeployments.stream()
-                .map { deploymentId -> repositoryService.getDeploymentResources(deploymentId) }
-                .flatMap { obj -> obj.stream() }
-                .map(Resource::getName)
-                .collect(Collectors.toList())).contains("simple-table.dmn")
-        }
+    @Test
+    fun `deployment name is set`() {
+        assertThat(repositoryService.createDeploymentQuery().list())
+            .extracting<String>(Deployment::getName)
+            .contains(DeployModelsExecutor.MICRONAUT_AUTO_DEPLOYMENT_NAME)
     }
 
-    @MicronautTest
-    @Property(name="operaton.locations", value="classpath:.,classpath:bpm")
-    @Nested
-    inner class Subdirectory {
-
-        @Inject
-        lateinit var repositoryService: RepositoryService
-
-        @Test
-        fun `all given locations are scanned`() {
-            assertThat(repositoryService.createProcessDefinitionQuery().latestVersion().list())
-                .extracting<String>(ProcessDefinition::getKey)
-                .contains("ProcessEmpty", "ProcessEmptySubdir")
-        }
-
+    @Test
+    fun `operaton forms get deployed`() {
+        assertThat(managementService.registeredDeployments.stream()
+            .map { deploymentId -> repositoryService.getDeploymentResources(deploymentId) }
+            .flatMap { obj -> obj.stream() }
+            .map(Resource::getName)
+            .collect(Collectors.toList())).contains("sample.form")
     }
+
+    @Test
+    fun `DMN tables get deployed`() {
+        assertThat(managementService.registeredDeployments.stream()
+            .map { deploymentId -> repositoryService.getDeploymentResources(deploymentId) }
+            .flatMap { obj -> obj.stream() }
+            .map(Resource::getName)
+            .collect(Collectors.toList())).contains("simple-table.dmn")
+    }
+}
+
+@MicronautTest
+@Property(name="operaton.locations", value="classpath:.,classpath:bpm")
+class Subdirectory {
+
+    @Inject
+    lateinit var repositoryService: RepositoryService
+
+    @Test
+    fun `all given locations are scanned`() {
+        assertThat(repositoryService.createProcessDefinitionQuery().latestVersion().list())
+            .extracting<String>(ProcessDefinition::getKey)
+            .contains("ProcessEmpty", "ProcessEmptySubdir")
+    }
+
 }
