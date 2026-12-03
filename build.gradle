@@ -4,9 +4,12 @@ plugins {
     id("org.jetbrains.kotlin.jvm") version "$kotlinVersion" apply false
     id("org.jetbrains.kotlin.kapt") version "$kotlinVersion" apply false
     id("org.jetbrains.kotlin.plugin.allopen") version "$kotlinVersion" apply false
+    id("io.github.ben-manes.versions") version "$versionsPluginVersion" apply false
 }
 
 subprojects {
+    apply plugin: "io.github.ben-manes.versions"
+
     repositories {
         mavenCentral()
     }
